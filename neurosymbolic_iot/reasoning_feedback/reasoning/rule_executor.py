@@ -286,21 +286,32 @@ def _ensure_room_self_types(g: Graph) -> None:
             g.add((room_uri, RDF.type, room_uri))
 
 
-def fire_rules(g: Graph, *, max_iters: int = 10) -> Dict[str, Any]:
+def fire_rules(
+    g: Graph,
+    *,
+    rules: Optional[List[Tuple[int, str, str]]] = None,
+    max_iters: int = 10,
+) -> Dict[str, Any]:
     """Fire all rules in a fixed-point loop. Mutates ``g`` in place.
+
+    ``rules`` defaults to the 11-rule smart-home programme (``RULES``);
+    other rule sets with the same ``(id, label, sparql)`` shape can be
+    passed in (e.g., the procedural ADL rules).
 
     Returns a per-rule firing count and per-iteration deltas, useful for
     paper-side reporting of which rules contributed to the inference.
     """
+    if rules is None:
+        rules = RULES
     _ensure_room_self_types(g)
-    rule_firings = {rid: 0 for rid, _, _ in RULES}
+    rule_firings = {rid: 0 for rid, _, _ in rules}
     iters: List[Dict[str, int]] = []
     total_added = 0
 
     for it in range(max_iters):
         new_this_iter = 0
         per_rule_this_iter: Dict[int, int] = {}
-        for rid, _, query in RULES:
+        for rid, _, query in rules:
             try:
                 triples = list(g.query(PREFIXES + query))
             except Exception as exc:  # rdflib SPARQL parse / runtime error

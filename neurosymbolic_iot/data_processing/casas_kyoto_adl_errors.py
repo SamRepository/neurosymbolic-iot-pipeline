@@ -74,13 +74,23 @@ def _is_header_row(row: List[str]) -> bool:
     return any(k in joined for k in ["date", "time", "sensor", "message", "value", "activity", "label", "timestamp"])
 
 
-def load_kyoto_adl_errors_events(raw_dir: Path, file_globs: Optional[List[str]] = None) -> pd.DataFrame:
+def load_kyoto_adl_errors_events(
+    raw_dir: Path,
+    file_globs: Optional[List[str]] = None,
+    timestamp_format: Optional[str] = None,
+) -> pd.DataFrame:
     """
     Loads CASAS scripted ADL tasks with/without injected errors:
     - One file per participant per task (e.g., p01.t1.csv)
     - Each row: date, time, sensor, message  (Zenodo description). :contentReference[oaicite:2]{index=2}
     Returns a canonical events DataFrame with:
       timestamp, sensor, value, activity, participant, task_id, task_name, has_error, error_desc, dataset_split, source_file
+
+    ``timestamp_format`` is passed to ``pd.to_datetime``. The default (None)
+    infers one format from the first row; rows whose time has no fractional
+    seconds (all ``asterisk`` phone events, some ``E01``) then fail to parse
+    and are dropped (93 of 11,586 rows). Pass "ISO8601" to keep them. The
+    default is kept so that previously reported corpora stay reproducible.
     """
     if file_globs is None:
         file_globs = ["**/*.csv"]
@@ -158,7 +168,7 @@ def load_kyoto_adl_errors_events(raw_dir: Path, file_globs: Optional[List[str]] 
             ]
         )
 
-    df["timestamp"] = pd.to_datetime(df["timestamp"], errors="coerce", utc=True)
+    df["timestamp"] = pd.to_datetime(df["timestamp"], errors="coerce", utc=True, format=timestamp_format)
     df = df.dropna(subset=["timestamp", "sensor", "value", "activity"]).reset_index(drop=True)
     df = df.sort_values(["participant", "timestamp"]).reset_index(drop=True)
 
