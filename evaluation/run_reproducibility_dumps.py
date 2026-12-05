@@ -28,8 +28,14 @@ differs in *category*: the SWRL form emits ``CriticalAnomaly``/``FallAlert``
 "rules 8-11 are the only feedback consumers" taxonomy holds for the executed set
 and fails for the SWRL set, so the appendix must present the executed rules.
 
+The executed rules are also exported as standalone SPARQL query files
+(``sparql_rules/R01_*.rq`` ... ``R11_*.rq``), one per rule, each holding exactly
+the query string the executor sends to rdflib (second revision, reviewer request
+for "the exact executable SPARQL query files").
+
 Usage:
   PYTHONPATH=. python evaluation/run_reproducibility_dumps.py
+  PYTHONPATH=. python evaluation/run_reproducibility_dumps.py --only sparql   # .rq export only
 """
 from __future__ import annotations
 
@@ -646,9 +652,93 @@ def render_dataset_markdown(stats: Dict[str, Any], onto: Dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _slugify(label: str, max_len: int = 60) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "_", label.lower()).strip("_")
+    return slug[:max_len].rstrip("_")
+
+
+SPARQL_README = """# Executed rule base as SPARQL query files
+
+These eleven files are the rule base that produced every rule-based number in the
+paper. Each `.rq` file holds, below its `#` comment header, exactly the query string
+that `neurosymbolic_iot/reasoning_feedback/reasoning/rule_executor.py` sends to rdflib
+for that rule (`PREFIXES + query`, taken from the module-level `RULES` list), so it
+can be run as-is against a populated knowledge graph with any SPARQL 1.1 engine.
+
+The files are exported copies for inspection; the executor reads `RULES`, not these
+files. They are regenerated with
+`PYTHONPATH=. python evaluation/run_reproducibility_dumps.py --only sparql`.
+
+How the executor applies them (`rule_executor.fire_rules`):
+
+1. `_ensure_room_self_types` first types each room IRI used as an object of
+   `nsiot:isLocatedIn` (Kitchen, Bedroom, Bathroom, LivingRoom) as an individual of
+   its own class, so that rule bodies matching `?room a nsiot:Kitchen` can match.
+2. All eleven `CONSTRUCT` queries are evaluated in rule order, and every constructed
+   triple not yet in the graph is added.
+3. Step 2 repeats until a pass adds no triple (fixed point), at most 10 passes.
+
+The same eleven rules are applied unchanged to every dataset.
+
+The SWRL rendering of the rule base (`symbolic_reasoner.define_swrl_rules`, the
+reference file `ruleset.swrl`, and the rules embedded in
+`kg_semantic_layer/ontology/NeuroSymbolic_IoT_SmartHome_Ontology_SWRL_Rules.ttl`) is
+documentation only: it is not executed in any reported experiment
+(`reasoning.rule_executor: python` in `config/base.yaml`) and differs from the
+executed set. The rule-by-rule differences are listed under `comparison` in
+`../rule_table.json`.
+
+| File | Rule | Category |
+|---|---|---|
+"""
+
+
+def export_sparql_rules(out_dir: Path) -> List[Path]:
+    """Write each executed rule as a standalone, directly executable SPARQL file.
+
+    The body of every file (below the ``#`` comment header) is exactly
+    ``PREFIXES + query`` as sent to rdflib by ``rule_executor.fire_rules``.
+    Each exported query is checked to parse as SPARQL before it is written.
+    """
+    from rdflib.plugins.sparql import prepareQuery
+
+    from neurosymbolic_iot.reasoning_feedback.reasoning.rule_executor import PREFIXES, RULES
+
+    rq_dir = out_dir / "sparql_rules"
+    rq_dir.mkdir(parents=True, exist_ok=True)
+    for stale in rq_dir.glob("R*.rq"):
+        stale.unlink()
+
+    written: List[Path] = []
+    rows: List[str] = []
+    for rule_id, label, query in RULES:
+        executed_text = PREFIXES + query
+        prepareQuery(executed_text)  # raises if the exported text is not valid SPARQL
+        header = (
+            f"# Rule {rule_id} ({RULE_CATEGORIES[rule_id]}): {label}\n"
+            "# Exported from neurosymbolic_iot/reasoning_feedback/reasoning/rule_executor.py "
+            "(RULES).\n"
+            "# Everything below this header is the exact query string the executor runs.\n"
+        )
+        path = rq_dir / f"R{rule_id:02d}_{_slugify(label)}.rq"
+        path.write_text(header + executed_text, encoding="utf-8", newline="\n")
+        written.append(path)
+        rows.append(f"| `{path.name}` | {rule_id}: {label} | {RULE_CATEGORIES[rule_id]} |")
+
+    (rq_dir / "README.md").write_text(
+        SPARQL_README + "\n".join(rows) + "\n", encoding="utf-8", newline="\n")
+    log.info("Exported %d executed rules as SPARQL files in %s", len(written), rq_dir)
+    return written
+
+
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="E6: machine-generated reproducibility dumps.")
     p.add_argument("--outdir", default="evaluation/results_repro")
+    p.add_argument(
+        "--only", choices=["all", "sparql"], default="all",
+        help="'sparql' writes only the sparql_rules/*.rq export and leaves the other "
+             "artifacts untouched (default: all)",
+    )
     return p.parse_args()
 
 
@@ -663,6 +753,13 @@ def main() -> int:
 
     out_dir = Path(args.outdir)
     out_dir.mkdir(parents=True, exist_ok=True)
+
+    rq_files = export_sparql_rules(out_dir)
+    if args.only == "sparql":
+        print(f"Exported {len(rq_files)} executed rules to {out_dir / 'sparql_rules'}:")
+        for path in rq_files:
+            print(f"  {path.name}")
+        return 0
 
     executed = extract_executed_rules()
     swrl = extract_swrl_rules(

@@ -1,0 +1,16 @@
+# Rule 1 (sensor grounding): PIR motion implies person location
+# Exported from neurosymbolic_iot/reasoning_feedback/reasoning/rule_executor.py (RULES).
+# Everything below this header is the exact query string the executor runs.
+
+PREFIX nsiot: <http://example.org/neuro-symbolic-iot#>
+PREFIX rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX time:  <http://www.w3.org/2006/time#>
+
+        CONSTRUCT { ?p nsiot:isLocatedIn ?room }
+        WHERE {
+            ?p   a nsiot:Person .
+            ?s   a nsiot:PIRMotionSensor .
+            ?s   nsiot:isLocatedIn ?room .
+            ?s   nsiot:hasState nsiot:StateMotionDetected .
+        }
+    

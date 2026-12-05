@@ -1,0 +1,28 @@
+# Rule 8 (feedback trigger): Spatial hallucination (kitchen activity without kitchen motion)
+# Exported from neurosymbolic_iot/reasoning_feedback/reasoning/rule_executor.py (RULES).
+# Everything below this header is the exact query string the executor runs.
+
+PREFIX nsiot: <http://example.org/neuro-symbolic-iot#>
+PREFIX rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX time:  <http://www.w3.org/2006/time#>
+
+        CONSTRUCT {
+            ?e a nsiot:FeedbackRequired .
+            ?e nsiot:hasErrorType nsiot:FalsePositiveHallucination .
+        }
+        WHERE {
+            ?e    a nsiot:Event .
+            ?e    nsiot:involvesPerson ?p .
+            ?e    nsiot:isBasedOnPrediction ?pred .
+            ?pred nsiot:predictsActivity ?act .
+            FILTER(?act IN (nsiot:MealPreparation, nsiot:Eating, nsiot:Housekeeping))
+            ?pred nsiot:hasConfidenceScore ?conf .
+            FILTER(?conf < 0.80)
+            FILTER NOT EXISTS {
+                ?ks  a nsiot:PIRMotionSensor .
+                ?ks  nsiot:isLocatedIn ?k .
+                ?k   a nsiot:Kitchen .
+                ?ks  nsiot:hasState nsiot:StateMotionDetected .
+            }
+        }
+    

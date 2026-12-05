@@ -1,0 +1,27 @@
+# Rule 5 (AAL anomaly): Cook without kitchen appliance activation
+# Exported from neurosymbolic_iot/reasoning_feedback/reasoning/rule_executor.py (RULES).
+# Everything below this header is the exact query string the executor runs.
+
+PREFIX nsiot: <http://example.org/neuro-symbolic-iot#>
+PREFIX rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX time:  <http://www.w3.org/2006/time#>
+
+        CONSTRUCT {
+            ?e a nsiot:CriticalAnomaly .
+            ?e nsiot:hasAlertType nsiot:UnattendedAppliance .
+        }
+        WHERE {
+            ?e    a nsiot:Event .
+            ?e    nsiot:involvesPerson ?p .
+            ?e    nsiot:isBasedOnPrediction ?pred .
+            ?pred nsiot:predictsActivity nsiot:MealPreparation .
+            ?pred nsiot:hasConfidenceScore ?conf .
+            FILTER(?conf > 0.85)
+            FILTER NOT EXISTS {
+                ?plug a nsiot:SmartAppliancePlug .
+                ?plug nsiot:isLocatedIn ?k .
+                ?k    a nsiot:Kitchen .
+                ?plug nsiot:hasState nsiot:StateON .
+            }
+        }
+    

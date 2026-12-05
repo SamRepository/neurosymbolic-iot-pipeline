@@ -1,0 +1,27 @@
+# Rule 10 (feedback trigger): Low-margin AND low-confidence top-2 disagreement
+# Exported from neurosymbolic_iot/reasoning_feedback/reasoning/rule_executor.py (RULES).
+# Everything below this header is the exact query string the executor runs.
+
+PREFIX nsiot: <http://example.org/neuro-symbolic-iot#>
+PREFIX rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX time:  <http://www.w3.org/2006/time#>
+
+        CONSTRUCT {
+            ?e a nsiot:FeedbackRequired .
+            ?e nsiot:hasErrorType nsiot:MutuallyExclusiveActivities .
+        }
+        WHERE {
+            ?e     a nsiot:Event .
+            ?e     nsiot:isBasedOnPrediction ?pred1 .
+            ?pred1 nsiot:isAlternativePrediction false .
+            ?pred1 nsiot:predictsActivity ?act1 .
+            ?pred1 nsiot:hasConfidenceScore ?conf1 .
+            ?e     nsiot:isBasedOnPrediction ?pred2 .
+            ?pred2 nsiot:isAlternativePrediction true .
+            ?pred2 nsiot:predictsActivity ?act2 .
+            ?pred2 nsiot:hasConfidenceScore ?conf2 .
+            FILTER(?act1 != ?act2)
+            FILTER((?conf1 - ?conf2) < 0.10)
+            FILTER(?conf1 < 0.75)
+        }
+    

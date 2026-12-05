@@ -1,0 +1,26 @@
+# Rule 9 (feedback trigger): Contextual mismatch (Cook predicted, person not in Kitchen)
+# Exported from neurosymbolic_iot/reasoning_feedback/reasoning/rule_executor.py (RULES).
+# Everything below this header is the exact query string the executor runs.
+
+PREFIX nsiot: <http://example.org/neuro-symbolic-iot#>
+PREFIX rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX time:  <http://www.w3.org/2006/time#>
+
+        CONSTRUCT {
+            ?e a nsiot:FeedbackRequired .
+            ?e nsiot:hasErrorType nsiot:ContextualMismatch .
+        }
+        WHERE {
+            ?e    a nsiot:Event .
+            ?e    nsiot:involvesPerson ?p .
+            ?e    nsiot:isBasedOnPrediction ?pred .
+            ?pred nsiot:predictsActivity nsiot:MealPreparation .
+            ?pred nsiot:hasConfidenceScore ?conf .
+            FILTER(?conf < 0.85)
+            ?p    nsiot:isLocatedIn ?room .
+            FILTER NOT EXISTS {
+                ?p nsiot:isLocatedIn ?k .
+                ?k a nsiot:Kitchen .
+            }
+        }
+    

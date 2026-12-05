@@ -1,0 +1,23 @@
+# Rule 11 (feedback trigger): Unsupported claim (low conf + no sensor evidence)
+# Exported from neurosymbolic_iot/reasoning_feedback/reasoning/rule_executor.py (RULES).
+# Everything below this header is the exact query string the executor runs.
+
+PREFIX nsiot: <http://example.org/neuro-symbolic-iot#>
+PREFIX rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX time:  <http://www.w3.org/2006/time#>
+
+        CONSTRUCT {
+            ?e a nsiot:FeedbackRequired .
+            ?e nsiot:hasErrorType nsiot:UnsupportedClaim .
+        }
+        WHERE {
+            ?e    a nsiot:Event .
+            ?e    nsiot:involvesPerson ?p .
+            ?e    nsiot:isBasedOnPrediction ?pred .
+            ?pred nsiot:hasConfidenceScore ?conf .
+            FILTER(?conf < 0.75)
+            FILTER NOT EXISTS {
+                ?p nsiot:isLocatedIn ?_room .
+            }
+        }
+    
