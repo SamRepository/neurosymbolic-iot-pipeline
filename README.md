@@ -298,6 +298,16 @@ PYTHONHASHSEED=42 PYTHONPATH=. python evaluation/run_ablation_cv.py \
 | Figure 8 | Edge deployment latency            | [generate_edge_latency.py](fig/generate_edge_latency.py)                         |
 | Figure 9 | Threshold sensitivity              | [generate_threshold_sensitivity.py](fig/generate_threshold_sensitivity.py)       |
 
+### Second-revision artifacts
+
+- **Figures 4, 5, 6, 8** are re-plotted from the stored results; no experiment is re-run.
+  - Figure 4 annotates the with-error drop on all three metrics, in percentage points.
+  - Figure 5 labels the 3K marker as the original evaluation range.
+  - Figure 6 no longer overlays held-out Aruba values on the synthetic curves.
+  - Figure 8(b) plots per-call time-to-decision against the 100 ms decision deadline, with upward +1 s.d. whiskers; panel (c) shows fog-tier throughput.
+- **Executed rule base as SPARQL files:** [evaluation/results_repro/sparql_rules/](evaluation/results_repro/sparql_rules/) (`R01_*.rq` … `R11_*.rq`). Each file holds exactly the query string that `rule_executor.py` runs; regenerate with `PYTHONPATH=. python evaluation/run_reproducibility_dumps.py --only sparql`.
+- **Which rule files run:** [neurosymbolic_iot/reasoning_feedback/reasoning/README.md](neurosymbolic_iot/reasoning_feedback/reasoning/README.md) separates the executed rules from the SWRL rendering, which is documentation only.
+
 ### Expected runtime (reference machine: 8-core CPU, 32 GB RAM, NVIDIA RTX 3060 GPU)
 
 | Stage                                 | Dataset | Approx. wall time |
@@ -313,6 +323,8 @@ PYTHONHASHSEED=42 PYTHONPATH=. python evaluation/run_ablation_cv.py \
 ---
 
 ## SWRL Rules (11 Rules)
+
+> **Executed rules vs. this table.** The table below lists the SWRL rendering of the rule base, which is documentation only. Every reported experiment runs the SPARQL `CONSTRUCT` translations in [rule_executor.py](neurosymbolic_iot/reasoning_feedback/reasoning/rule_executor.py) (`reasoning.rule_executor: python`). These translations differ from the rendering below; the paper's Appendix A lists them. They are exported one per file in [evaluation/results_repro/sparql_rules/](evaluation/results_repro/sparql_rules/).
 
 | #  | Category                  | Description                                                        |
 | -- | ------------------------- | ------------------------------------------------------------------ |
