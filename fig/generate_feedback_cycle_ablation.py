@@ -2,16 +2,20 @@
 LaTeX table.
 
 The figure characterises the feedback loop's correction policy under a
-controlled false-positive injection regime: three panels show weighted
-F1, false-positive rate, and prediction correctness per feedback cycle
-for CASAS and SPHERE.
+controlled false-positive injection regime: three panels, left to right,
+show (a) weighted F1, (b) false-positive rate, and (c) prediction
+correctness per feedback cycle for CASAS and SPHERE. Prediction
+correctness is the fraction of active (above-gate) predictions whose label
+matches the ground truth; it is not the symbolic-inference correctness of
+the paper's Eq. 6.
 
-Reference lines on each panel come from the deterministic 5-fold CV
-result on CASAS Aruba (Table~11 of the paper) so the synthetic
-mechanism-level curve is anchored to the held-out empirical claim:
-
-    AI-Only      F1-w 83.4% | Cor 82.6% | FP 17.4%
-    NeSy-Full    F1-w 85.0% | Cor 84.6% | FP 15.4%
+The curves come from a simulation of the correction policy
+(evaluation/run_feedback_cycle_ablation.py), whose ceiling is set by the
+injection design (injected false-positive rate, fraction of injected false
+positives the feedback rules cannot flag). Earlier versions overlaid the
+held-out CASAS Aruba values as reference lines; they were removed in the
+second revision because the overlay suggested an independent validation
+that the synthetic experiment cannot provide.
 """
 from __future__ import annotations
 
@@ -20,25 +24,6 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-
-
-# Aruba 5-fold CV reference values (evaluation/results_aruba/ablation_cv.json)
-ARUBA_AI_F1 = 0.834
-ARUBA_NESY_F1 = 0.850
-ARUBA_AI_COR = 0.826
-ARUBA_NESY_COR = 0.846
-ARUBA_AI_FP = 0.174
-ARUBA_NESY_FP = 0.154
-
-
-def _axhref(ax, y, color, label, side="right", pad=0.005):
-    """Horizontal reference line with a compact label at the panel edge."""
-    ax.axhline(y, color=color, linestyle=":", linewidth=0.9, alpha=0.85, zorder=1)
-    xlim = ax.get_xlim()
-    x_text = xlim[1] - 0.15 if side == "right" else xlim[0] + 0.15
-    ha = "right" if side == "right" else "left"
-    ax.text(x_text, y + pad, label, fontsize=7, color=color,
-            ha=ha, va="bottom", style="italic")
 
 
 def main() -> int:
@@ -86,8 +71,6 @@ def main() -> int:
 
     c_casas = "#1F77B4"
     c_sphere = "#D9822B"
-    c_ai = "#7F7F7F"
-    c_full = "#2CA02C"
 
     def _series(ax, x, y, std, marker, color, label):
         ax.plot(x, y, marker + "-", color=color, label=label,
@@ -101,15 +84,9 @@ def main() -> int:
     _series(ax, cycles_c, f1_c, f1_c_std, "o", c_casas, "CASAS")
     _series(ax, cycles_s, f1_s, f1_s_std, "s", c_sphere, "SPHERE")
     ax.set_xlim(-0.2, 8.2)
-    lo = min(f1_c.min() - f1_c_std.max(), f1_s.min() - f1_s_std.max(),
-             ARUBA_AI_F1) - 0.03
-    hi = max(f1_c.max() + f1_c_std.max(), f1_s.max() + f1_s_std.max(),
-             ARUBA_NESY_F1) + 0.03
+    lo = min(f1_c.min() - f1_c_std.max(), f1_s.min() - f1_s_std.max()) - 0.03
+    hi = max(f1_c.max() + f1_c_std.max(), f1_s.max() + f1_s_std.max()) + 0.03
     ax.set_ylim(round(lo, 2), round(hi, 2))
-    _axhref(ax, ARUBA_AI_F1, c_ai,
-            f"Aruba AI-Only (held-out): {ARUBA_AI_F1:.3f}", side="right", pad=0.003)
-    _axhref(ax, ARUBA_NESY_F1, c_full,
-            f"Aruba NeSy-Full (held-out): {ARUBA_NESY_F1:.3f}", side="right", pad=0.003)
     ax.set_xlabel("Feedback Cycle", fontsize=10, fontweight="bold")
     ax.set_ylabel("Weighted F1", fontsize=10, fontweight="bold")
     ax.set_title("(a) Weighted F1 vs. Feedback Cycle",
@@ -125,15 +102,9 @@ def main() -> int:
     _series(ax, cycles_c, fp_c, fp_c_std, "o", c_casas, "CASAS")
     _series(ax, cycles_s, fp_s, fp_s_std, "s", c_sphere, "SPHERE")
     ax.set_xlim(-0.2, 8.2)
-    lo = max(0.0, min(fp_c.min() - fp_c_std.max(), fp_s.min() - fp_s_std.max(),
-                       ARUBA_NESY_FP) - 0.03)
-    hi = max(fp_c.max() + fp_c_std.max(), fp_s.max() + fp_s_std.max(),
-             ARUBA_AI_FP) + 0.03
+    lo = max(0.0, min(fp_c.min() - fp_c_std.max(), fp_s.min() - fp_s_std.max()) - 0.03)
+    hi = max(fp_c.max() + fp_c_std.max(), fp_s.max() + fp_s_std.max()) + 0.03
     ax.set_ylim(round(lo, 2), round(hi, 2))
-    _axhref(ax, ARUBA_AI_FP, c_ai,
-            f"Aruba AI-Only (held-out): {ARUBA_AI_FP:.3f}", side="right", pad=0.003)
-    _axhref(ax, ARUBA_NESY_FP, c_full,
-            f"Aruba NeSy-Full (held-out): {ARUBA_NESY_FP:.3f}", side="right", pad=0.003)
     ax.set_xlabel("Feedback Cycle", fontsize=10, fontweight="bold")
     ax.set_ylabel("False-Positive Rate", fontsize=10, fontweight="bold")
     ax.set_title("(b) False-Positive Rate vs. Feedback Cycle",
@@ -149,15 +120,9 @@ def main() -> int:
     _series(ax, cycles_c, cor_c, cor_c_std, "o", c_casas, "CASAS")
     _series(ax, cycles_s, cor_s, cor_s_std, "s", c_sphere, "SPHERE")
     ax.set_xlim(-0.2, 8.2)
-    lo = min(cor_c.min() - cor_c_std.max(), cor_s.min() - cor_s_std.max(),
-             ARUBA_AI_COR) - 0.03
-    hi = max(cor_c.max() + cor_c_std.max(), cor_s.max() + cor_s_std.max(),
-             ARUBA_NESY_COR) + 0.03
+    lo = min(cor_c.min() - cor_c_std.max(), cor_s.min() - cor_s_std.max()) - 0.03
+    hi = max(cor_c.max() + cor_c_std.max(), cor_s.max() + cor_s_std.max()) + 0.03
     ax.set_ylim(round(lo, 2), round(hi, 2))
-    _axhref(ax, ARUBA_AI_COR, c_ai,
-            f"Aruba AI-Only (held-out): {ARUBA_AI_COR:.3f}", side="right", pad=0.003)
-    _axhref(ax, ARUBA_NESY_COR, c_full,
-            f"Aruba NeSy-Full (held-out): {ARUBA_NESY_COR:.3f}", side="right", pad=0.007)
     ax.set_xlabel("Feedback Cycle", fontsize=10, fontweight="bold")
     ax.set_ylabel("Prediction Correctness", fontsize=10, fontweight="bold")
     ax.set_title("(c) Prediction Correctness vs. Feedback Cycle",
@@ -193,7 +158,7 @@ def main() -> int:
           r"& \multicolumn{3}{c}{\textbf{SPHERE}} \\")
     print(r"        \cmidrule(lr){2-4} \cmidrule(lr){5-7}")
     print(r"        \textbf{Cycle} & \textbf{F1} & \textbf{FP} & "
-          r"\textbf{Corr.} & \textbf{F1} & \textbf{FP} & \textbf{Corr.} \\")
+          r"\textbf{Pred. corr.} & \textbf{F1} & \textbf{FP} & \textbf{Pred. corr.} \\")
     print(r"        \midrule")
     for ca, sa in zip(casas, sphere):
         cyc = ca["cycle"]

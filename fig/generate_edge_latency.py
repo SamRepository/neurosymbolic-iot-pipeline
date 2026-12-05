@@ -1,5 +1,15 @@
 """
-Generate Figure 10: Edge Deployment Latency Benchmark
+Generate Figure 8: CPU-only fog/edge deployment latency benchmark.
+
+Panels: (a) per-stage latency breakdown of one call; (b) per-call
+time-to-decision against the 100 ms decision deadline; (c) fog-tier
+throughput. Panel (b) plots the time-to-decision of one call, not the
+amortized per-window cost (a throughput measure). Its whiskers show
++1 s.d. upward only: the stored benchmark keeps the mean and s.d. of
+5 trials per batch size, the per-trial samples were not retained, and a
+symmetric +/-1 s.d. bar would extend below zero where the dispersion is
+right-skewed (CASAS, batch 1). Plotted from the stored results; nothing
+is re-measured.
 """
 from __future__ import annotations
 
@@ -16,10 +26,16 @@ RESULTS_PATH = Path("outputs/experiments/edge_latency/edge_latency_results.json"
 OUT_DIR = Path("fig")
 
 STAGE_KEYS = ["neural_inference_ms", "kg_population_ms", "reasoning_ms", "feedback_ms"]
-STAGE_LABELS = ["Neural Inference", "KG Population", "SPARQL Reasoning", "Feedback Detection"]
+# The reasoning stage of this benchmark runs the five SPARQL query patterns
+# of evaluation/run_edge_latency.py (SPARQL_QUERIES), hence "SPARQL Queries".
+STAGE_LABELS = ["Neural Inference", "KG Population", "SPARQL Queries", "Feedback Detection"]
 STAGE_COLORS = ["#2196F3", "#4CAF50", "#FF9800", "#E91E63"]
 
 DS_LABELS = {"casas": "CASAS (GRU)", "sphere": "SPHERE (LSTM)"}
+
+# Decision deadline on time-to-decision, as used in the manuscript text and in
+# evaluation/results_latency/latency_tiers.json ("edge_realtime_budget_ms").
+DEADLINE_MS = 100.0
 
 
 def main() -> int:
@@ -71,21 +87,25 @@ def main() -> int:
                 lbl = DS_LABELS[ds].split(" ")[0]
                 ax.text(xi + offset, total + 4, lbl, ha="center", fontsize=6)
 
-    # --- (b) Per-window latency ---
+    # --- (b) Per-call time-to-decision against the decision deadline ---
     ax = axes[1]
     for ds in datasets:
         ds_data = results["datasets"][ds]
         bs_arr = [r["batch_size"] for r in ds_data]
-        pw_mean = [r["per_window_ms_mean"] for r in ds_data]
-        pw_std = [r["per_window_ms_std"] for r in ds_data]
-        ax.errorbar(bs_arr, pw_mean, yerr=pw_std, marker="o", capsize=3,
+        ttd_mean = np.array([r["total_e2e_ms_mean"] for r in ds_data])
+        ttd_std = np.array([r["total_e2e_ms_std"] for r in ds_data])
+        # Upward-only whiskers (+1 s.d.): a nonnegative spread.
+        yerr = np.vstack([np.zeros_like(ttd_std), ttd_std])
+        ax.errorbar(bs_arr, ttd_mean, yerr=yerr, marker="o", capsize=3,
                     label=DS_LABELS[ds], linewidth=2)
 
-    ax.axhline(y=50, color="red", linestyle="--", alpha=0.7, label="50ms real-time bound")
+    ax.axhline(y=DEADLINE_MS, color="red", linestyle="--", alpha=0.7,
+               label=f"{DEADLINE_MS:.0f} ms decision deadline")
+    ax.set_ylim(bottom=0)
     ax.set_xlabel("Batch Size (windows)")
-    ax.set_ylabel("Per-Window Latency (ms)")
-    ax.set_title("(b) Per-Window Latency vs Batch Size")
-    ax.legend(fontsize=8)
+    ax.set_ylabel("Time-to-Decision per Call (ms)")
+    ax.set_title("(b) Per-Call Time-to-Decision vs Batch Size")
+    ax.legend(fontsize=8, loc="upper right")
     ax.set_xticks(batch_sizes)
 
     # --- (c) Throughput ---
@@ -100,7 +120,7 @@ def main() -> int:
 
     ax.set_xlabel("Batch Size (windows)")
     ax.set_ylabel("Throughput (windows/sec)")
-    ax.set_title("(c) Edge Throughput vs Batch Size")
+    ax.set_title("(c) Fog-tier Throughput")
     ax.legend(fontsize=8)
     ax.set_xticks(batch_sizes)
 
@@ -127,7 +147,7 @@ def _print_latex_table(results):
     print("{bs}label{{tab:edge_latency}}".format(bs="\\"))
     print("{bs}begin{{tabular}}{{l r r r r r r}}".format(bs="\\"))
     print("{bs}hline".format(bs="\\"))
-    print("Dataset & Batch & Neural & KG Pop. & Reasoning & Total E2E & Per-Win {bs}{bs}".format(bs="\\"))
+    print("Dataset & Batch & Neural & KG Pop. & SPARQL & Total E2E & Per-Win {bs}{bs}".format(bs="\\"))
     print("{bs}hline".format(bs="\\"))
 
     for ds in ["casas", "sphere"]:

@@ -1,4 +1,10 @@
-"""Generate noise robustness bar chart and LaTeX table."""
+"""Generate noise robustness bar chart (Figure 4) and LaTeX table.
+
+The drop from the no-error to the with-error condition is annotated on all
+three metrics in the same style, in percentage points, so the figure carries
+the same three deltas as the Delta row of the table (second revision: an
+earlier version annotated only the accuracy drop).
+"""
 from __future__ import annotations
 
 import json
@@ -53,18 +59,20 @@ def main():
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
 
-    # Delta annotation
-    d_acc = data["adl_error"]["accuracy_mean"] - data["adl_noerror"]["accuracy_mean"]
-    ax.annotate(f"{d_acc:+.1%}", xy=(0 + width, data["adl_error"]["accuracy_mean"]),
-                xytext=(0 + width, 0.45), fontsize=8, ha="center", color="#D32F2F",
-                arrowprops=dict(arrowstyle="->", color="#D32F2F", lw=1.2))
+    # Delta annotations (with error - no error), one per metric, same style,
+    # in percentage points to match the Delta row of the table.
+    for mi, metric in enumerate(metrics):
+        d = data["adl_error"][metric] - data["adl_noerror"][metric]
+        ax.annotate(f"{100 * d:+.2f} pp", xy=(mi + width, data["adl_error"][metric]),
+                    xytext=(mi + width, 0.45), fontsize=8, ha="center", color="#D32F2F",
+                    bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="none", alpha=0.85),
+                    arrowprops=dict(arrowstyle="->", color="#D32F2F", lw=1.2))
 
     out_dir = Path("fig")
-    fig.savefig(out_dir / "Figure4_noise_robustness_comparison.pdf",
-                format="pdf", bbox_inches="tight", dpi=300)
-    fig.savefig(out_dir / "Figure4_noise_robustness_comparison.png",
-                format="png", bbox_inches="tight", dpi=300)
-    print(f"Saved: {out_dir / 'Figure4_noise_robustness_comparison.pdf'}")
+    out_stem = "Figure_4_noise_robustness_comparison"
+    fig.savefig(out_dir / f"{out_stem}.pdf", format="pdf", bbox_inches="tight", dpi=300)
+    fig.savefig(out_dir / f"{out_stem}.png", format="png", bbox_inches="tight", dpi=300)
+    print(f"Saved: {out_dir / (out_stem + '.pdf')}")
     plt.close(fig)
 
     # Print LaTeX table

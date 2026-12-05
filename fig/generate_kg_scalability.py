@@ -1,4 +1,10 @@
-"""Generate KG scalability figure (Figure 4) and LaTeX table."""
+"""Generate KG scalability figure (Figure 5) and LaTeX table.
+
+The dotted vertical line at 3,000 triples marks the upper end of the original
+evaluation range (the <=3K operating point of the semantic-metrics table);
+measurements to its right are the extended sweep. Second revision: the legend
+entry, previously "Paper range (3K)", now names it explicitly.
+"""
 from __future__ import annotations
 
 import json
@@ -55,7 +61,7 @@ def main() -> int:
         ax.fill_between(vals[0], vals[1] - vals[2], vals[1] + vals[2],
                         color=color, alpha=0.15)
     ax.axhline(50, color="#D32F2F", linestyle="--", linewidth=1.0, alpha=0.7, label="50 ms threshold")
-    ax.axvline(3000, color="#888888", linestyle=":", linewidth=0.8, alpha=0.6, label="Paper range (3K)")
+    ax.axvline(3000, color="#888888", linestyle=":", linewidth=0.8, alpha=0.6, label="Original evaluation range (≤ 3K triples)")
     ax.set_xlabel("KG Size (triples)", fontsize=10, fontweight="bold")
     ax.set_ylabel("Avg Query Latency (ms)", fontsize=10, fontweight="bold")
     ax.set_title("(a) Query Latency", fontsize=11, fontweight="bold", pad=8)
