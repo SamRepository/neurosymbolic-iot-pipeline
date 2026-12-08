@@ -723,7 +723,9 @@ def export_sparql_rules(out_dir: Path) -> List[Path]:
         path = rq_dir / f"R{rule_id:02d}_{_slugify(label)}.rq"
         path.write_text(header + executed_text, encoding="utf-8", newline="\n")
         written.append(path)
-        rows.append(f"| `{path.name}` | {rule_id}: {label} | {RULE_CATEGORIES[rule_id]} |")
+        # A relative link to each file: the anonymous repository viewer cannot open a
+        # folder link, so this README is the entry point that leads to every query file.
+        rows.append(f"| [{path.name}]({path.name}) | {rule_id}: {label} | {RULE_CATEGORIES[rule_id]} |")
 
     (rq_dir / "README.md").write_text(
         SPARQL_README + "\n".join(rows) + "\n", encoding="utf-8", newline="\n")
